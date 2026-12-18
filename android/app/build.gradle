@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.foolgh.downloader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.foolgh.downloader"
+        minSdk 24
+        targetSdk 34
+        // 版本号由 CI 从 tag 推导后传入；本地裸跑用可编译兜底值，不写死每版独立码。
+        versionCode = (System.getenv("FOOL_VERSION_CODE") ?: "2").toInteger()
+        versionName = System.getenv("FOOL_VERSION_NAME") ?: "0.0.0-dev.1"
+    }
+
+    // 签名：私钥不进仓库（.gitignore 挡住 android/keystore/）。
+    // 缺 p12 或密码就不签，出未签名包并明确告警，不偷偷签一个装不上的废包。
+    def ksFile = file(System.getenv("FOOL_KEYSTORE") ?: "../keystore/foolgh-test.p12")
+    def storePass = System.getenv("FOOL_STORE_PASS")
+    def keyPass = System.getenv("FOOL_KEY_PASS") ?: storePass
+    def canSign = ksFile.exists() && storePass?.trim() && keyPass?.trim()
+
+    signingConfigs {
+        release {
+            if (canSign) {
+                storeFile ksFile
+                storePassword storePass
+                keyAlias System.getenv("FOOL_KEY_ALIAS") ?: "foolgh"
+                keyPassword keyPass
+                storeType "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (canSign) { signingConfig signingConfigs.release }
+        }
+        debug {
+            if (canSign) { signingConfig signingConfigs.release }
+        }
+    }
+
+    if (!canSign) {
+        logger.warn("foolgh: 没有可用签名（p12 或密码缺失），出的是未签名包，装不上。")
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<meta name="theme-color" content="#f5ecd9">
+<title>傻瓜 GitHub 下载器</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">傻瓜 GitHub 下载器</div>
+  <button type="button" class="btn-ghost" id="btnSettings" aria-label="设置">设置</button>
+</header>
+
+<main id="screens">
+
+  <!-- 屏 1：下载器主页 -->
+  <section class="screen active" data-screen="home">
+    <div class="card">
+      <label class="field">
+        <span class="field-label">GitHub 链接</span>
+        <input id="repoUrl" type="url" inputmode="url" autocomplete="off"
+               placeholder="粘贴仓库 / Release 资产 / 压缩包链接" spellcheck="false">
+      </label>
+
+      <label class="field">
+        <span class="field-label">保存位置</span>
+        <div class="row">
+          <input id="saveDir" type="text" readonly placeholder="下载目录（默认）">
+          <button type="button" class="btn-ghost" id="btnPickDir">选文件夹</button>
+        </div>
+      </label>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btnStart">开始下载</button>
+        <button type="button" class="btn-outline" id="btnOpenFolder">打开文件夹</button>
+        <button type="button" class="btn-outline" id="btnToFinder">AI 找工具</button>
+        <button type="button" class="btn-outline" id="btnToList">下载列表</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span>运行日志</span></div>
+      <div id="logBox" class="log" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 屏 2：AI 找工具 -->
+  <section class="screen" data-screen="finder">
+    <div class="card">
+      <label class="field">
+        <span class="field-label">想找什么工具</span>
+        <textarea id="needText" rows="3" placeholder="一句话描述，例如：把视频转成 gif 的轻量小工具"></textarea>
+      </label>
+
+      <div class="row wrap">
+        <button type="button" class="btn-outline" id="btnPickImage">配图（可选）</button>
+        <div id="thumbWrap" class="thumb hidden">
+          <img id="thumbImg" alt="配图缩略">
+          <button type="button" class="thumb-x" id="btnClearImage" aria-label="移除配图">×</button>
+        </div>
+        <button type="button" class="btn-primary" id="btnSearch">搜索</button>
+      </div>
+    </div>
+
+    <div id="finderEmpty" class="card empty">
+      <p>描述需求后点搜索，模型会把需求换成 GitHub 检索词，下面列出候选仓库。</p>
+    </div>
+    <div id="finderResults" class="result-list"></div>
+  </section>
+
+  <!-- 屏 3：下载列表 -->
+  <section class="screen" data-screen="list">
+    <div id="taskList" class="task-list"></div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button type="button" class="tab active" data-tab="home">主页</button>
+  <button type="button" class="tab" data-tab="finder">找工具</button>
+  <button type="button" class="tab" data-tab="list">下载列表</button>
+</nav>
+
+<!-- 设置弹层 -->
+<div id="settingsMask" class="mask hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>设置</span>
+      <button type="button" class="btn-ghost" id="btnCloseSettings">关闭</button>
+    </div>
+
+    <label class="field">
+      <span class="field-label">DeepSeek API Key</span>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…，只存本机">
+    </label>
+
+    <label class="field">
+      <span class="field-label">模型名</span>
+      <input id="modelName" type="text" autocomplete="off" placeholder="deepseek-flash">
+    </label>
+
+    <div class="field">
+      <span class="field-label">镜像源（每行一条前缀，留空走直连）</span>
+      <textarea id="mirrors" rows="4" spellcheck="false" placeholder="https://mirror.ghproxy.com/"></textarea>
+    </div>
+
+    <div class="row">
+      <button type="button" class="btn-primary" id="btnSaveSettings">保存</button>
+      <button type="button" class="btn-outline" id="btnClearKey">清空 Key</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/github.js"></script>
+<script src="js/deepseek.js"></script>
+<script src="js/download.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

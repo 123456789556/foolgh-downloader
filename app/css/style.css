@@ -1,0 +1,228 @@
+/* 令牌：浅色纸为出厂默认。色板与圆角阶梯对齐工作区《界面设计总纲》，投影清零。 */
+:root {
+  --base: #f5ecd9;
+  --card: #f8f0de;
+  --surface0: #d2c3a8;
+  --surface1: #e3d7bd;
+  --text: #191510;
+  --subtext0: #4a4433;
+  --subtext1: #78705c;
+  --blue: #0e639c;
+  --blue-ink: #2456b0;
+  --line: #cdbd9d;
+  --danger: #9c3b2e;
+
+  --r-card: 12px;
+  --r-thumb: 10px;
+  --r-chip: 8px;
+  --r-pill: 50%;
+
+  --touch: 44px;
+  --gap: 12px;
+  --pad: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--base);
+  color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+input, textarea, button { font: inherit; color: inherit; }
+
+/* 数字等宽：进度、star、大小不能跑位 */
+.mono, .num { font-variant-numeric: tabular-nums; }
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-title { font-weight: 600; }
+
+/* ---------- 屏幕切换 ---------- */
+#screens { flex: 1; padding: var(--gap); }
+.screen { display: none; flex-direction: column; gap: var(--gap); }
+.screen.active { display: flex; }
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.card-head { font-weight: 600; }
+
+/* ---------- 表单 ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { color: var(--subtext0); font-size: 13px; }
+.field input[type="url"],
+.field input[type="text"],
+.field input[type="password"],
+.field input:not([type]),
+.field textarea {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 10px 12px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  outline: none;
+}
+.field textarea { min-height: 72px; resize: vertical; }
+.field input:focus, .field textarea:focus { border-color: var(--blue); }
+
+.row { display: flex; align-items: center; gap: 10px; }
+.row.wrap { flex-wrap: wrap; }
+.row input { flex: 1; }
+
+/* ---------- 按钮阶梯：主动作唯一实心，其余描边/幽灵 ---------- */
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.btn-primary, .btn-outline, .btn-ghost, .tab {
+  min-height: var(--touch);
+  border-radius: var(--r-chip);
+  border: 1px solid transparent;
+  padding: 10px 16px;
+  background: none;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-outline {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--text);
+}
+.btn-ghost {
+  background: none;
+  color: var(--blue-ink);
+  padding: 6px 10px;
+}
+.btn-primary:active { background: var(--blue-ink); }
+
+/* ---------- 日志 ---------- */
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--subtext0);
+}
+.log .line { display: flex; gap: 8px; }
+.log .t { color: var(--subtext1); flex: none; }
+.log .err { color: var(--danger); }
+
+/* ---------- 结果卡片 ---------- */
+.result-list, .task-list { display: flex; flex-direction: column; gap: var(--gap); }
+.repo-card, .task-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.repo-name, .file-name { font-weight: 600; }
+.repo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--subtext1);
+  font-size: 13px;
+}
+.repo-desc { color: var(--subtext0); }
+
+/* ---------- 缩略图 ---------- */
+.thumb { position: relative; width: 64px; height: 64px; }
+.thumb img {
+  width: 64px; height: 64px;
+  object-fit: cover;
+  border-radius: var(--r-thumb);
+  border: 1px solid var(--line);
+}
+.thumb-x {
+  position: absolute; top: -8px; right: -8px;
+  width: 22px; height: 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+}
+
+/* ---------- 进度条 ---------- */
+.progress {
+  height: 8px;
+  background: var(--surface1);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.progress > i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  width: 0;
+}
+.task-meta { display: flex; justify-content: space-between; color: var(--subtext1); font-size: 13px; }
+.task-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- 空状态 ---------- */
+.empty { color: var(--subtext0); }
+.empty p { margin: 0; }
+
+/* ---------- 底部 Tab ---------- */
+.tabbar {
+  display: flex;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.tab { flex: 1; border: 0; border-radius: 0; color: var(--subtext0); }
+.tab.active { color: var(--blue); font-weight: 600; }
+
+/* ---------- 设置弹层 ---------- */
+.mask {
+  position: fixed; inset: 0;
+  background: rgba(25, 21, 16, 0.4);
+  display: flex;
+  align-items: flex-end;
+  z-index: 50;
+}
+.sheet {
+  width: 100%;
+  background: var(--base);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.sheet-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+
+.hidden { display: none !important; }

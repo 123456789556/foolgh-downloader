@@ -1,0 +1,132 @@
+name: 安卓 APK
+
+# 自建 WebView 壳，CI 打 release APK 并签名。触发：Actions 手动跑，或推版本 tag（v + 五段版本号）。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 准备 Android SDK
+        run: |
+          if [ -z "$ANDROID_HOME" ]; then
+            ANDROID_HOME=/usr/local/lib/android/sdk
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          fi
+
+      - name: 检查签名 secret 是否齐全
+        env:
+          FOOL_KEYSTORE_B64: ${{ secrets.FOOL_KEYSTORE_B64 }}
+          FOOL_STORE_PASS: ${{ secrets.FOOL_STORE_PASS }}
+          FOOL_KEY_PASS: ${{ secrets.FOOL_KEY_PASS }}
+        run: |
+          missing=""
+          [ -z "${FOOL_KEYSTORE_B64}" ] && missing="$missing FOOL_KEYSTORE_B64"
+          [ -z "${FOOL_STORE_PASS}" ]   && missing="$missing FOOL_STORE_PASS"
+          [ -z "${FOOL_KEY_PASS}" ]     && missing="$missing FOOL_KEY_PASS"
+          if [ -n "$missing" ]; then
+            echo "::error::缺签名 secret:$missing"
+            echo "::error::去 Settings → Secrets and variables → Actions 补齐这三条，缺了出的包装不上。"
+            exit 1
+          fi
+
+      - name: 还原签名 p12
+        env:
+          FOOL_KEYSTORE_B64: ${{ secrets.FOOL_KEYSTORE_B64 }}
+        run: |
+          mkdir -p android/keystore
+          printf '%s' "$FOOL_KEYSTORE_B64" | base64 -d > android/keystore/foolgh-test.p12
+          echo "p12 还原 $(stat -c%s android/keystore/foolgh-test.p12) 字节"
+
+      - name: 内联前端单文件
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+        run: node tools/build_web.js
+
+      - name: 版本号（tag 走五段映射；手动/分支走运行号）
+        run: |
+          RAW="$GITHUB_REF_NAME"
+          VER="${RAW#v}"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$VER" =~ ^[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}$ ]]; then
+            B=$(echo "$VER" | cut -d. -f2)
+            C=$(echo "$VER" | cut -d. -f3)
+            D=$(echo "$VER" | cut -d. -f4)
+            E=$(echo "$VER" | cut -d. -f5)
+            CODE=$((B * 1000000000 + C * 1000000 + D * 1000 + E + 1))
+            echo "FOOL_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+            echo "FOOL_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          else
+            CODE="${GITHUB_RUN_NUMBER:-1}"
+            echo "FOOL_VERSION_NAME=0.0.0-dev.$CODE" >> "$GITHUB_ENV"
+            echo "FOOL_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          fi
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: 打 release APK
+        working-directory: android
+        env:
+          FOOL_STORE_PASS: ${{ secrets.FOOL_STORE_PASS }}
+          FOOL_KEY_PASS: ${{ secrets.FOOL_KEY_PASS }}
+          FOOL_KEYSTORE: android/keystore/foolgh-test.p12
+        run: |
+          set -o pipefail
+          if ! gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log; then
+            grep -n -E "What went wrong|Caused by:|^> Task .*FAILED|error:|FAILURE: Build|Unsupported|Could not|not found" \
+              -A 3 /tmp/gradle.log 2>/dev/null | head -50 | \
+              while IFS= read -r line; do echo "::error::${line//%/%%}"; done
+            exit 1
+          fi
+
+      - name: 确认包签过名
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          SIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | head -1)"
+          if [ -z "$SIGNER" ]; then echo "::error::找不到 apksigner"; exit 1; fi
+          "$SIGNER" verify --print-certs "$APK" || { echo "::error::这个包没有有效签名，装不上"; exit 1; }
+
+      - name: 收产物
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/foolgh-downloader-${FOOL_VERSION_NAME}.apk"
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foolgh-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: 发 Release（仅 tag）
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "傻瓜 GitHub 下载器 ${{ github.ref_name }}"
+          files: out/*.apk
+          fail_on_unmatched_files: true
