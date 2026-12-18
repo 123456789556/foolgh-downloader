@@ -32,3 +32,4 @@ Thumbs.db
 # 截图与实测产物（每次改完重跑生成，不入库）
 docs/images/preview/
 .screenshots/
+apk/
