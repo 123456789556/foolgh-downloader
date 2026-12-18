@@ -7,7 +7,7 @@ android/app/build/
 android/local.properties
 android/app/src/main/assets/
 
-# 签名私钥：绝不入库。CI 从 repository secret 还原。
+# 签名私钥：绝不入库。本工具免自有证书，release 复用 AGP 内置 debug 证书。
 android/keystore/
 *.p12
 *.jks
