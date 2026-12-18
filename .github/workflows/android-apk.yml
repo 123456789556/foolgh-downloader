@@ -1,6 +1,7 @@
 name: 安卓 APK
 
-# 自建 WebView 壳，CI 打 release APK 并签名。触发：Actions 手动跑，或推版本 tag（v + 五段版本号）。
+# 自建 WebView 壳，CI 出可装调试包。不发布、不商业化，不出自有证书，release 复用 debug 签名。
+# 触发：Actions 手动跑，或推版本 tag（v + 五段版本号）。
 on:
   workflow_dispatch:
   push:
@@ -37,30 +38,6 @@ jobs:
             "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
           fi
 
-      - name: 检查签名 secret 是否齐全
-        env:
-          FOOL_KEYSTORE_B64: ${{ secrets.FOOL_KEYSTORE_B64 }}
-          FOOL_STORE_PASS: ${{ secrets.FOOL_STORE_PASS }}
-          FOOL_KEY_PASS: ${{ secrets.FOOL_KEY_PASS }}
-        run: |
-          missing=""
-          [ -z "${FOOL_KEYSTORE_B64}" ] && missing="$missing FOOL_KEYSTORE_B64"
-          [ -z "${FOOL_STORE_PASS}" ]   && missing="$missing FOOL_STORE_PASS"
-          [ -z "${FOOL_KEY_PASS}" ]     && missing="$missing FOOL_KEY_PASS"
-          if [ -n "$missing" ]; then
-            echo "::error::缺签名 secret:$missing"
-            echo "::error::去 Settings → Secrets and variables → Actions 补齐这三条，缺了出的包装不上。"
-            exit 1
-          fi
-
-      - name: 还原签名 p12
-        env:
-          FOOL_KEYSTORE_B64: ${{ secrets.FOOL_KEYSTORE_B64 }}
-        run: |
-          mkdir -p android/keystore
-          printf '%s' "$FOOL_KEYSTORE_B64" | base64 -d > android/keystore/foolgh-test.p12
-          echo "p12 还原 $(stat -c%s android/keystore/foolgh-test.p12) 字节"
-
       - name: 内联前端单文件
         uses: actions/setup-node@v4
         with:
@@ -89,12 +66,8 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: 打 release APK
+      - name: 打 release APK（debug 签名）
         working-directory: android
-        env:
-          FOOL_STORE_PASS: ${{ secrets.FOOL_STORE_PASS }}
-          FOOL_KEY_PASS: ${{ secrets.FOOL_KEY_PASS }}
-          FOOL_KEYSTORE: android/keystore/foolgh-test.p12
         run: |
           set -o pipefail
           if ! gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log; then
@@ -104,12 +77,11 @@ jobs:
             exit 1
           fi
 
-      - name: 确认包签过名
+      - name: 核对产物存在且非空
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          SIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | head -1)"
-          if [ -z "$SIGNER" ]; then echo "::error::找不到 apksigner"; exit 1; fi
-          "$SIGNER" verify --print-certs "$APK" || { echo "::error::这个包没有有效签名，装不上"; exit 1; }
+          if [ ! -s "$APK" ]; then echo "::error::APK 不存在或为空"; exit 1; fi
+          ls -lh "$APK"
 
       - name: 收产物
         run: |

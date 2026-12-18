@@ -12,7 +12,7 @@
 ## 技术栈
 
 - 前端：原生 HTML / CSS / JS，构建内联成单文件（`tools/build_web.js`）。
-- 壳：Java WebView，Gradle 构建，CI 签 release APK。
+- 壳：Java WebView，Gradle 构建，CI 出 debug 签名调试包（不发布、不出自有证书）。
 - 接口：GitHub Search API（公开）、DeepSeek Chat Completions（`deepseek-flash`，文本 + 识图）。
 
 ## 本地跑
@@ -24,7 +24,7 @@ node tools/build_web.js
 # 或直接用静态服务器打开 app/ 目录，三屏可切换
 ```
 
-安卓包：CI 跑 `安卓 APK` workflow，或推 `v001.000.000.000.001` 这类 tag。本地需 JDK 17 + Android SDK 34。
+安卓包：CI 跑 `安卓 APK` workflow，或推 `v001.000.000.000.001` 这类 tag 出 Release。
 
 ## 接口与限制
 
@@ -37,7 +37,7 @@ node tools/build_web.js
 
 - 不 AI 生图；图标与素材只用占位或自备。
 - 界面走工作区《界面设计总纲》：中性灰阶 + 钢蓝 `#0e639c`，投影清零，圆角阶梯，数字等宽。
-- 私钥、Key、本机路径不进公开仓库；推之前跑泄露体检。
+- Key、本机路径不进公开仓库；推之前跑泄露体检。本项目不产出签名私钥。
 
 ## 目录
 

@@ -15,38 +15,18 @@ android {
         versionName = System.getenv("FOOL_VERSION_NAME") ?: "0.0.0-dev.1"
     }
 
-    // 签名：私钥不进仓库（.gitignore 挡住 android/keystore/）。
-    // 缺 p12 或密码就不签，出未签名包并明确告警，不偷偷签一个装不上的废包。
-    def ksFile = file(System.getenv("FOOL_KEYSTORE") ?: "../keystore/foolgh-test.p12")
-    def storePass = System.getenv("FOOL_STORE_PASS")
-    def keyPass = System.getenv("FOOL_KEY_PASS") ?: storePass
-    def canSign = ksFile.exists() && storePass?.trim() && keyPass?.trim()
-
-    signingConfigs {
-        release {
-            if (canSign) {
-                storeFile ksFile
-                storePassword storePass
-                keyAlias System.getenv("FOOL_KEY_ALIAS") ?: "foolgh"
-                keyPassword keyPass
-                storeType "PKCS12"
-            }
-        }
-    }
-
+    // 本工具不发布、不商业化，不出自有签名证书。
+    // release 包直接复用 AGP 内置 debug 证书签名（自动生成 debug.keystore），
+    // 能装到调试机即可；不配置 p12，也不读任何仓库 secret。
     buildTypes {
         release {
             minifyEnabled false
             shrinkResources false
-            if (canSign) { signingConfig signingConfigs.release }
+            signingConfig signingConfigs.debug
         }
         debug {
-            if (canSign) { signingConfig signingConfigs.release }
+            // 默认 debug 签名即可
         }
-    }
-
-    if (!canSign) {
-        logger.warn("foolgh: 没有可用签名（p12 或密码缺失），出的是未签名包，装不上。")
     }
 
     compileOptions {
