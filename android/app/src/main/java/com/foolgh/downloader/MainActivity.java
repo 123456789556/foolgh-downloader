@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.ViewGroup;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -174,7 +175,7 @@ public class MainActivity extends Activity {
                 req.setDescription("傻瓜 GitHub 下载器");
                 String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
                 req.setMimeType(type);
-                req.setDestinationInExternalFilesDir(this, Context.DIRECTORY_DOWNLOADS, safe);
+                req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, safe);
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.allowScanningByMediaScanner();
                 long id = dm.enqueue(req);
