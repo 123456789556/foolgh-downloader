@@ -1,6 +1,6 @@
 # 傻瓜 GitHub 下载器 · STATUS
 
-> 更新：2026-12-18　阶段：前端三屏 + 壳骨架已落地，集成编译与真机下载待验
+> 更新：2026-12-18　阶段：CI 云端已编出 APK；真机安装与下载全链路待验
 
 ## 已完成
 
@@ -12,7 +12,7 @@
 | 设置 | Key / 模型名 / 镜像源，存本机 localStorage | 界面通 |
 | WebView 壳 | `MainActivity.java`：AssetLoader 稳定 origin、安全区、返回键层级、文件选择桥、下载桥、安装桥、SAF 保存桥 | 代码落地，未本机编译 |
 | 前端构建 | `tools/build_web.js` 内联单文件到 `android/app/src/main/assets/index.html` | 已跑通，产物 34399 字节 |
-| CI | `.github/workflows/android-apk.yml`：JDK17、SDK34、内联前端、Gradle 8.7、debug 签名、Release | 首次 push 触发过一次，卡在旧版签名 secret 检查；已改为免证书 |
+| CI | `.github/workflows/android-apk.yml`：JDK17、SDK34、内联前端、Gradle 8.7、debug 签名、Release | run #4 云端编译成功，产物 artifact `foolgh-apk`（1.5MB），APK `foolgh-downloader-0.0.0-dev.4.apk`（1.57MB） |
 
 ## 实测门禁（本次本机）
 
@@ -24,7 +24,7 @@
 
 ## 未验证（如实标注，不假绿）
 
-1. **壳工程未本机编译**：本机工具链 Gradle 8.2，AGP 8.5.2 最低要求 8.7，编译在版本校验处被拦下，未走到 Java 编译。CI 用 Gradle 8.7 出包，本机不编成不影响云端出包；要本机编再升工具链或补 wrapper。
+1. **壳工程 CI 已编译通过，本机仍编不了**：本机工具链 Gradle 8.2，AGP 8.5.2 最低要求 8.7，本机在版本校验处被拦下；云端 CI 用 Gradle 8.7 已编出 APK（run #4 success）。要本机编再升工具链或补 wrapper。
 2. **DeepSeek 真实调用未测**：手上没有 Key，没带有效凭据发过真实请求。CORS 预检已排除（浏览器直连到达、401 未授权）；带 Key 后再验返回格式。
 3. **真机下载未测**：DownloadManager 落盘、进度回调、apk 安装、解压都还没在手机上跑过。
 4. **解压与文件夹选择**：zip 解压桥、系统文件夹选择器第一批留了占位，未接实现。
@@ -40,6 +40,6 @@
 
 ## 下一步建议
 
-1. 手动触发一次 CI，看云端能否编出 APK；产物在 Actions 产物里取。
+1. 把 `apk/foolgh-downloader-0.0.0-dev.4.apk` 装到安卓真机，验启动、三屏切换、下载与安装。
 2. 填 DeepSeek Key 后跑通一次「描述需求 → 出卡片 → 下载」全链路。
 3. 接 zip 解压桥和文件夹选择；补真机截图取证。
