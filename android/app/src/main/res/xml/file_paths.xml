@@ -7,4 +7,6 @@
 -->
 <paths>
     <cache-path name="shared_exports" path="exports/" />
+    <!-- DownloadManager 落在 getExternalFilesDir(DIRECTORY_DOWNLOADS)，安装时经这里转 content://。 -->
+    <external-files-path name="downloads" path="Download/" />
 </paths>
